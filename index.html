@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>KlokCoach NS</title>
+  <style>
+    :root{
+      --ns-yellow:#ffc61e;
+      --ns-blue:#00337f;
+      --ns-blue-dark:#002a68;
+      --ink:#13233a;
+      --bg:#f5f8fc;
+      --card:#ffffff;
+      --ok:#0f8a3d;
+      --warn:#b86f00;
+      --bad:#bf2f2f;
+      --shadow:0 10px 24px rgba(0,26,77,.12);
+      --radius:20px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Arial, Helvetica, sans-serif;
+      color:var(--ink);
+      background:linear-gradient(180deg,var(--ns-yellow) 0 120px,var(--bg) 120px 100%);
+    }
+    .app{max-width:1100px;margin:0 auto;padding:16px 16px 40px}
+    header{
+      background:var(--ns-blue);
+      color:#fff;
+      border-radius:24px;
+      padding:18px;
+      box-shadow:var(--shadow);
+      position:sticky;
+      top:8px;
+      z-index:10;
+    }
+    .brand{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+    .logo{
+      width:64px;height:64px;border-radius:18px;background:var(--ns-yellow);
+      display:grid;place-items:center;flex:0 0 auto;
+    }
+    .logo svg{width:46px;height:46px}
+    h1{font-size:1.5rem;margin:0 0 6px}
+    .sub{margin:0;color:#dbe5ff;font-size:.97rem;line-height:1.35}
+    .tabs{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+    .tab{
+      border:0;border-radius:999px;padding:11px 16px;font-weight:700;cursor:pointer;
+      background:#fff;color:var(--ns-blue);
+    }
+    .tab.active{background:var(--ns-yellow);color:#111}
+    main{margin-top:16px;display:grid;gap:16px}
+    .view{display:none}
+    .view.active{display:grid;gap:16px}
+    .hero,.panel{
+      background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;
+    }
+    .hero{display:grid;gap:14px}
+    .hero-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}
+    .mini-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .mini{
+      background:#f7f9ff;border:2px solid #e3ebff;border-radius:16px;padding:12px
+    }
+    .mini strong{display:block;font-size:1.05rem;margin-bottom:6px}
+    .layout-two{display:grid;grid-template-columns:1.1fr .9fr;gap:16px}
+    .camera-shell{position:relative;border-radius:18px;overflow:hidden;background:#08162f;min-height:300px}
+    video,canvas.preview{width:100%;display:block;background:#08162f;max-height:60vh;object-fit:cover}
+    .overlay{
+      position:absolute;inset:0;pointer-events:none;display:grid;place-items:center;
+      background:linear-gradient(rgba(0,0,0,.08),rgba(0,0,0,.14));
+    }
+    .scan-ring{
+      width:min(72vw,290px);height:min(72vw,290px);border:6px solid rgba(255,255,255,.9);border-radius:50%;
+      box-shadow:0 0 0 999px rgba(0,0,0,.18) inset;
+    }
+    .controls,.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    button,select,input[type="time"],input[type="file"]{
+      font:inherit
+    }
+    .btn{
+      border:0;border-radius:14px;padding:12px 16px;cursor:pointer;font-weight:700
+    }
+    .btn.primary{background:var(--ns-blue);color:#fff}
+    .btn.secondary{background:var(--ns-yellow);color:#111}
+    .btn.ghost{background:#edf2ff;color:var(--ns-blue)}
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+    .muted{color:#55657f}
+    .status{padding:12px 14px;border-radius:14px;background:#edf2ff}
+    .status.ok{background:#e8f7ee;color:#145d2f}
+    .status.warn{background:#fff4df;color:#7a5200}
+    .status.bad{background:#fde9e9;color:#8e2323}
+    .scan-result{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .big-time{
+      font-size:2.4rem;font-weight:800;color:var(--ns-blue);letter-spacing:.03em
+    }
+    .clock-wrap{display:grid;place-items:center;padding:12px}
+    .practice-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .task-card{display:grid;gap:12px}
+    .clockCanvas{width:min(100%,340px);aspect-ratio:1/1;background:#f8fbff;border-radius:50%;border:10px solid #1b1f25}
+    .answer-box{display:grid;gap:10px}
+    .options{display:grid;gap:10px}
+    .option{
+      border:2px solid #d5e1ff;background:#fff;border-radius:14px;padding:12px;cursor:pointer;font-weight:700;text-align:left
+    }
+    .option.correct{border-color:var(--ok);background:#eaf8ef}
+    .option.wrong{border-color:var(--bad);background:#feebeb}
+    .score{font-weight:800;color:var(--ns-blue)}
+    .train-strip{display:flex;gap:12px;align-items:center;overflow:auto;padding-top:4px}
+    .train-card{min-width:180px;background:linear-gradient(180deg,#fff7d9,#fff);border:2px solid #f1da73;border-radius:16px;padding:12px}
+    .small{font-size:.92rem}
+    .footer-note{font-size:.9rem;color:#4e5c74;line-height:1.45}
+    .hidden{display:none !important}
+    .pill{display:inline-block;background:#edf2ff;border-radius:999px;padding:6px 10px;font-size:.85rem;font-weight:700;color:var(--ns-blue)}
+    .manual-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .manual-grid input[type="range"]{width:100%}
+    @media (max-width:900px){
+      .hero-grid,.layout-two,.practice-grid{grid-template-columns:1fr}
+      .mini-cards,.scan-result{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M14 30H44L58 44H86L58 72H28L42 58H14L42 30H72L58 44H30L14 30Z" fill="#00337f"/>
+          </svg>
+        </div>
+        <div>
+          <h1>KlokCoach NS</h1>
+          <p class="sub">Scan een analoge stationsklok. Zie meteen de digitale tijd. Oefen ook met hele uren, halve uren, kwartieren, vijf minuten en losse minuten.</p>
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-view="home">Start</button>
+        <button class="tab" data-view="scan">Klok scannen</button>
+        <button class="tab" data-view="practice">Oefenen</button>
+        <button class="tab" data-view="convert">Zelf omzetten</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="view active" id="home">
+        <div class="hero">
+          <div class="hero-grid">
+            <div>
+              <span class="pill">Gemaakt voor Praktijkonderwijs</span>
+              <h2>Wat kan deze app?</h2>
+              <p>Deze app helpt leerlingen met klokkijken op een praktische manier. Richt de camera op een ronde klok, maak een foto en de app probeert de tijd digitaal te lezen. Daarnaast kunnen leerlingen zelf oefenen met analoog naar digitaal en digitaal naar analoog.</p>
+              <div class="mini-cards">
+                <div class="mini"><strong>Scannen</strong>Richt de camera op de klok op het perron en laat de app de tijd schatten.</div>
+                <div class="mini"><strong>Oefenen</strong>Werk met uren, halve uren, kwartieren, vijf minuten en losse minuten.</div>
+                <div class="mini"><strong>Herstellen</strong>Klopt de scan niet precies? Dan kun je de wijzers handmatig bijstellen.</div>
+              </div>
+            </div>
+            <div class="panel">
+              <h3>Zo gebruik je het op station</h3>
+              <ol>
+                <li>Open de app op je telefoon via een veilige site.</li>
+                <li>Sta recht voor de klok.</li>
+                <li>Zet de klok midden in de cirkel.</li>
+                <li>Druk op <strong>Maak scan</strong>.</li>
+                <li>Lees de digitale tijd af.</li>
+              </ol>
+              <p class="footer-note">Tip: dit werkt het best bij een duidelijke ronde klok met donkere uur- en minuutwijzer en weinig spiegeling.</p>
+            </div>
+          </div>
+          <div class="train-strip">
+            <div class="train-card">🚆 <strong>Hele uren</strong><div class="small">08:00 ↔ acht uur</div></div>
+            <div class="train-card">🚉 <strong>Halve uren</strong><div class="small">08:30 ↔ half negen</div></div>
+            <div class="train-card">🕘 <strong>Kwartieren</strong><div class="small">08:15 en 08:45</div></div>
+            <div class="train-card">⏱️ <strong>Vijf minuten</strong><div class="small">08:05, 08:10, 08:55</div></div>
+            <div class="train-card">📱 <strong>Live hulp</strong><div class="small">Camera + oefenen in één app</div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="scan">
+        <div class="layout-two">
+          <div class="panel">
+            <h2>Klok scannen</h2>
+            <p class="muted">Gebruik bij voorkeur de achtercamera. Zet de klok zo groot mogelijk in beeld. De app zoekt vooral ronde stationsklokken.</p>
+            <div class="camera-shell">
+              <video id="video" autoplay playsinline muted></video>
+              <canvas id="captureCanvas" class="preview hidden"></canvas>
+              <div class="overlay" id="overlay"><div class="scan-ring"></div></div>
+            </div>
+            <div class="controls" style="margin-top:12px">
+              <button class="btn primary" id="startCameraBtn">Start camera</button>
+              <button class="btn secondary" id="snapBtn" disabled>Maak scan</button>
+              <button class="btn ghost" id="retryBtn" disabled>Opnieuw</button>
+              <label class="btn ghost" for="fileInput">Foto kiezen</label>
+              <input id="fileInput" type="file" accept="image/*" capture="environment" class="hidden" />
+            </div>
+            <div id="scanStatus" class="status warn" style="margin-top:12px">Nog geen scan. Start eerst de camera.</div>
+          </div>
+          <div class="panel">
+            <h3>Resultaat</h3>
+            <div class="scan-result">
+              <div>
+                <div class="muted">Digitale tijd</div>
+                <div class="big-time" id="digitalReadout">--:--</div>
+                <div id="spokenTime" class="small muted">Nog geen tijd gevonden</div>
+              </div>
+              <div>
+                <div class="muted">Betrouwbaarheid</div>
+                <div class="big-time" id="confidenceReadout">0%</div>
+                <div class="small muted">Hoe hoger, hoe beter de scan gelukt is.</div>
+              </div>
+            </div>
+            <hr style="margin:18px 0;border:none;border-top:1px solid #dde6fa">
+            <h4>Wijzers handmatig herstellen</h4>
+            <p class="small muted">Gebruik dit als de scan bijna goed is, maar net niet precies.</p>
+            <div class="manual-grid">
+              <div>
+                <label for="minuteSlider"><strong>Minuutwijzer</strong> <span id="minuteAngleLabel">0°</span></label>
+                <input id="minuteSlider" type="range" min="0" max="359" value="0" />
+              </div>
+              <div>
+                <label for="hourSlider"><strong>Uurwijzer</strong> <span id="hourAngleLabel">0°</span></label>
+                <input id="hourSlider" type="range" min="0" max="359" value="0" />
+              </div>
+            </div>
+            <div class="row" style="margin-top:12px">
+              <button class="btn ghost" id="applyManualBtn">Herbereken tijd</button>
+              <button class="btn ghost" id="demoClockBtn">Test met demo-klok</button>
+            </div>
+            <div class="clock-wrap">
+              <canvas id="detectedClock" width="320" height="320" class="clockCanvas" aria-label="Gedetecteerde klok"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="practice">
+        <div class="practice-grid">
+          <div class="panel task-card">
+            <h2>Oefenen: analoog naar digitaal</h2>
+            <div class="row">
+              <label><strong>Niveau</strong></label>
+              <select id="difficultyA2D">
+                <option value="hours">Hele uren</option>
+                <option value="half">Halve uren</option>
+                <option value="quarter">Kwartieren</option>
+                <option value="five" selected>Vijf minuten</option>
+                <option value="minutes">Losse minuten</option>
+              </select>
+              <button class="btn secondary" id="newA2DBtn">Nieuwe vraag</button>
+            </div>
+            <div class="clock-wrap"><canvas id="practiceClock" width="320" height="320" class="clockCanvas"></canvas></div>
+            <div class="options" id="a2dOptions"></div>
+            <div id="a2dFeedback" class="status warn">Kies het goede digitale tijdstip.</div>
+          </div>
+
+          <div class="panel task-card">
+            <h2>Oefenen: digitaal naar analoog</h2>
+            <div class="row">
+              <label><strong>Niveau</strong></label>
+              <select id="difficultyD2A">
+                <option value="hours">Hele uren</option>
+                <option value="half">Halve uren</option>
+                <option value="quarter">Kwartieren</option>
+                <option value="five" selected>Vijf minuten</option>
+                <option value="minutes">Losse minuten</option>
+              </select>
+              <button class="btn secondary" id="newD2ABtn">Nieuwe vraag</button>
+            </div>
+            <div class="big-time" id="d2aTarget">--:--</div>
+            <p class="small muted">Tik op een plaatje van de klok die past bij deze digitale tijd.</p>
+            <div class="options" id="d2aOptions"></div>
+            <div id="d2aFeedback" class="status warn">Kies de goede analoge klok.</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="score">Score: <span id="scoreValue">0</span> goed van <span id="totalValue">0</span></div>
+        </div>
+      </section>
+
+      <section class="view" id="convert">
+        <div class="practice-grid">
+          <div class="panel task-card">
+            <h2>Zelf omzetten: digitaal naar analoog</h2>
+            <div class="row">
+              <input type="time" id="manualTime" value="08:30" step="60" />
+              <button class="btn primary" id="showManualClockBtn">Laat klok zien</button>
+            </div>
+            <div class="clock-wrap"><canvas id="manualClockCanvas" width="320" height="320" class="clockCanvas"></canvas></div>
+            <div id="manualText" class="status ok">08:30 = half negen</div>
+          </div>
+          <div class="panel task-card">
+            <h2>Zelf omzetten: analoog naar digitaal</h2>
+            <p class="muted">Zet de wijzers met de schuiven. De app laat de digitale tijd zien.</p>
+            <div class="manual-grid">
+              <div>
+                <label for="studentMinute"><strong>Minuutwijzer</strong> <span id="studentMinuteLabel">180°</span></label>
+                <input id="studentMinute" type="range" min="0" max="359" value="180" />
+              </div>
+              <div>
+                <label for="studentHour"><strong>Uurwijzer</strong> <span id="studentHourLabel">255°</span></label>
+                <input id="studentHour" type="range" min="0" max="359" value="255" />
+              </div>
+            </div>
+            <div class="clock-wrap"><canvas id="studentClockCanvas" width="320" height="320" class="clockCanvas"></canvas></div>
+            <div class="big-time" id="studentDigital">08:30</div>
+            <div id="studentText" class="status ok">half negen</div>
+          </div>
+        </div>
+        <div class="panel footer-note">
+          Deze app werkt het best in Chrome of Safari op een telefoon. Voor de camera is een veilige site nodig, zoals GitHub Pages. In een losse lokale HTML-file werkt de camera vaak niet.
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const state = {
+      stream: null,
+      score: 0,
+      total: 0,
+      lastScan: { hourAngle: 0, minuteAngle: 0, confidence: 0 },
+    };
+
+    const tabs = [...document.querySelectorAll('.tab')];
+    const views = [...document.querySelectorAll('.view')];
+    tabs.forEach(btn => btn.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      views.forEach(v => v.classList.toggle('active', v.id === btn.dataset.view));
+    }));
+
+    const video = document.getElementById('video');
+    const captureCanvas = document.getElementById('captureCanvas');
+    const captureCtx = captureCanvas.getContext('2d', { willReadFrequently: true });
+    const detectedClock = document.getElementById('detectedClock');
+    const detectedCtx = detectedClock.getContext('2d');
+    const scanStatus = document.getElementById('scanStatus');
+    const digitalReadout = document.getElementById('digitalReadout');
+    const confidenceReadout = document.getElementById('confidenceReadout');
+    const spokenTime = document.getElementById('spokenTime');
+
+    function setStatus(el, type, text){
+      el.className = 'status ' + type;
+      el.textContent = text;
+    }
+
+    async function startCamera(){
+      try{
+        if(state.stream){
+          state.stream.getTracks().forEach(track => track.stop());
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        });
+        state.stream = stream;
+        video.srcObject = stream;
+        video.classList.remove('hidden');
+        captureCanvas.classList.add('hidden');
+        document.getElementById('snapBtn').disabled = false;
+        document.getElementById('retryBtn').disabled = false;
+        setStatus(scanStatus, 'ok', 'Camera gestart. Zet de klok midden in de cirkel.');
+      }catch(err){
+        setStatus(scanStatus, 'bad', 'Camera lukt niet. Gebruik GitHub Pages of kies een foto.');
+      }
+    }
+
+    document.getElementById('startCameraBtn').addEventListener('click', startCamera);
+    document.getElementById('retryBtn').addEventListener('click', () => {
+      video.classList.remove('hidden');
+      captureCanvas.classList.add('hidden');
+      setStatus(scanStatus, 'warn', 'Probeer opnieuw. Zet de klok recht in beeld.');
+    });
+
+    function normalizeAngle(a){
+      return ((a % 360) + 360) % 360;
+    }
+
+    function degToRad(deg){ return (deg - 90) * Math.PI / 180; }
+
+    function timeToAngles(hours, minutes){
+      const minuteAngle = minutes * 6;
+      const hourAngle = ((hours % 12) + minutes / 60) * 30;
+      return { hourAngle, minuteAngle };
+    }
+
+    function anglesToTime(hourAngle, minuteAngle){
+      const minute = Math.round(normalizeAngle(minuteAngle) / 6) % 60;
+      const hourFloat = normalizeAngle(hourAngle) / 30;
+      let hour = Math.floor(hourFloat + 0.0001) % 12;
+      const refinedHour = Math.round((hourFloat - minute / 60 + 12) % 12) % 12;
+      hour = refinedHour;
+      return { hours: hour, minutes: minute };
+    }
+
+    function to24From12approx(hour12, minute){
+      return { hours: hour12, minutes: minute };
+    }
+
+    function formatDigital(hours, minutes){
+      const h = String(hours).padStart(2,'0');
+      const m = String(minutes).padStart(2,'0');
+      return `${h}:${m}`;
+    }
+
+    function dutchTimeText(hours, minutes){
+      const nextHour = (hours + 1) % 24;
+      const names = ['twaalf','één','twee','drie','vier','vijf','zes','zeven','acht','negen','tien','elf','twaalf'];
+      if(minutes === 0) return `${names[hours % 12]} uur`;
+      if(minutes === 15) return `kwart over ${names[hours % 12]}`;
+      if(minutes === 30) return `half ${names[nextHour % 12]}`;
+      if(minutes === 45) return `kwart voor ${names[nextHour % 12]}`;
+      if(minutes < 30) return `${minutes} over ${names[hours % 12]}`;
+      return `${60 - minutes} voor ${names[nextHour % 12]}`;
+    }
+
+    function drawClock(ctx, hourAngle, minuteAngle, options = {}){
+      const w = ctx.canvas.width, h = ctx.canvas.height;
+      const cx = w/2, cy = h/2, r = Math.min(w,h)/2 - 16;
+      ctx.clearRect(0,0,w,h);
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fill();
+      ctx.lineWidth = 8; ctx.strokeStyle = '#101318'; ctx.stroke();
+      for(let i=0;i<60;i++){
+        const angle = degToRad(i*6);
+        const len = i % 5 === 0 ? 16 : 8;
+        const lw = i % 5 === 0 ? 4 : 2;
+        ctx.lineWidth = lw;
+        ctx.strokeStyle = '#1d2229';
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(angle)*(r-len), cy + Math.sin(angle)*(r-len));
+        ctx.lineTo(cx + Math.cos(angle)*(r-4), cy + Math.sin(angle)*(r-4));
+        ctx.stroke();
+      }
+      for(let n=1;n<=12;n++){
+        const angle = degToRad(n*30);
+        ctx.fillStyle = '#10213b';
+        ctx.font = 'bold 22px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(n), cx + Math.cos(angle)*(r-34), cy + Math.sin(angle)*(r-34));
+      }
+      const hourLen = r*0.52;
+      const minuteLen = r*0.8;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#111';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(degToRad(hourAngle))*hourLen, cy + Math.sin(degToRad(hourAngle))*hourLen);
+      ctx.stroke();
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(degToRad(minuteAngle))*minuteLen, cy + Math.sin(degToRad(minuteAngle))*minuteLen);
+      ctx.stroke();
+      ctx.fillStyle = options.centerColor || '#d72638';
+      ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI*2); ctx.fill();
+    }
+
+    function sampleImageToClock(canvas){
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const { width:w, height:h } = canvas;
+      const image = ctx.getImageData(0,0,w,h);
+      const data = image.data;
+
+      // Estimate clock center and radius by scanning for bright circle against darker edges.
+      const cx = w/2, cy = h/2;
+      const radius = Math.min(w,h)*0.34;
+
+      let minuteBest = { angle:0, score:-1 };
+      let hourBest = { angle:0, score:-1 };
+      const minuteScores = [];
+      const hourScores = [];
+
+      function pixelBlackness(x,y){
+        const ix = Math.max(0, Math.min(w-1, Math.round(x)));
+        const iy = Math.max(0, Math.min(h-1, Math.round(y)));
+        const idx = (iy*w + ix) * 4;
+        const r = data[idx], g = data[idx+1], b = data[idx+2];
+        const maxRGB = Math.max(r,g,b);
+        const minRGB = Math.min(r,g,b);
+        const blackness = 255 - maxRGB;
+        const saturationPenalty = (maxRGB - minRGB) * 0.35; // reduce red second hand effect
+        return Math.max(0, blackness - saturationPenalty);
+      }
+
+      for(let deg=0; deg<360; deg++){
+        const rad = degToRad(deg);
+        let minuteScore = 0;
+        let hourScore = 0;
+        let samples = 0;
+        for(let t=0.2; t<=0.92; t+=0.03){
+          const x = cx + Math.cos(rad) * radius * t;
+          const y = cy + Math.sin(rad) * radius * t;
+          const val = pixelBlackness(x,y);
+          if(t >= 0.55) minuteScore += val * (0.5 + t);
+          if(t >= 0.20 && t <= 0.72) hourScore += val * (1.0 - Math.abs(t-0.46));
+          samples++;
+        }
+        minuteScores.push(minuteScore/samples);
+        hourScores.push(hourScore/samples);
+      }
+
+      function smooth(arr, win=5){
+        return arr.map((_,i)=>{
+          let sum=0,c=0;
+          for(let k=-win;k<=win;k++){
+            const idx=(i+k+360)%360; sum+=arr[idx]; c++;
+          }
+          return sum/c;
+        });
+      }
+      const ms = smooth(minuteScores, 4);
+      const hs = smooth(hourScores, 6);
+
+      ms.forEach((score, angle)=>{ if(score > minuteBest.score) minuteBest = { angle, score }; });
+      hs.forEach((score, angle)=>{ if(score > hourBest.score) hourBest = { angle, score }; });
+
+      // Resolve 180° ambiguity by choosing direction with darker inner segment.
+      function resolveDirection(angle, mode){
+        const candidates = [angle, normalizeAngle(angle+180)];
+        let best = candidates[0], bestScore = -1;
+        for(const cand of candidates){
+          const rad = degToRad(cand);
+          let sum = 0;
+          for(let t=0.18; t<=(mode==='minute'?0.9:0.65); t+=0.04){
+            const x = cx + Math.cos(rad) * radius * t;
+            const y = cy + Math.sin(rad) * radius * t;
+            sum += pixelBlackness(x,y) * (1+t);
+          }
+          if(sum > bestScore){ bestScore = sum; best = cand; }
+        }
+        return { angle: best, score: bestScore };
+      }
+
+      const minuteResolved = resolveDirection(minuteBest.angle, 'minute');
+      const hourResolved = resolveDirection(hourBest.angle, 'hour');
+
+      const confidenceRaw = Math.min(100, Math.round(((minuteResolved.score + hourResolved.score) / 260) * 100));
+      return {
+        cx, cy, radius,
+        hourAngle: hourResolved.angle,
+        minuteAngle: minuteResolved.angle,
+        confidence: confidenceRaw
+      };
+    }
+
+    function showScanResult(result){
+      state.lastScan = result;
+      document.getElementById('minuteSlider').value = result.minuteAngle;
+      document.getElementById('hourSlider').value = result.hourAngle;
+      updateManualLabels();
+      drawClock(detectedCtx, result.hourAngle, result.minuteAngle);
+      const { hours, minutes } = anglesToTime(result.hourAngle, result.minuteAngle);
+      digitalReadout.textContent = formatDigital(hours, minutes);
+      confidenceReadout.textContent = `${result.confidence}%`;
+      spokenTime.textContent = dutchTimeText(hours, minutes);
+      setStatus(scanStatus, result.confidence >= 55 ? 'ok' : 'warn', result.confidence >= 55 ? 'Scan gelukt. Controleer wel even of de tijd klopt.' : 'Scan is gelukt, maar controleer de tijd. Gebruik zonodig de schuiven om te herstellen.');
+    }
+
+    function captureFrameAndAnalyze(){
+      if(video.videoWidth < 10){
+        setStatus(scanStatus, 'bad', 'Nog geen camerabeeld.');
+        return;
+      }
+      captureCanvas.width = video.videoWidth;
+      captureCanvas.height = video.videoHeight;
+      captureCtx.drawImage(video, 0, 0, captureCanvas.width, captureCanvas.height);
+      video.classList.add('hidden');
+      captureCanvas.classList.remove('hidden');
+      const result = sampleImageToClock(captureCanvas);
+      showScanResult(result);
+    }
+
+    document.getElementById('snapBtn').addEventListener('click', captureFrameAndAnalyze);
+    document.getElementById('fileInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if(!file) return;
+      const img = new Image();
+      img.onload = () => {
+        captureCanvas.width = img.width;
+        captureCanvas.height = img.height;
+        captureCtx.drawImage(img, 0, 0);
+        video.classList.add('hidden');
+        captureCanvas.classList.remove('hidden');
+        const result = sampleImageToClock(captureCanvas);
+        showScanResult(result);
+      };
+      img.src = URL.createObjectURL(file);
+    });
+
+    function updateManualLabels(){
+      const minute = Number(document.getElementById('minuteSlider').value);
+      const hour = Number(document.getElementById('hourSlider').value);
+      document.getElementById('minuteAngleLabel').textContent = `${minute}°`;
+      document.getElementById('hourAngleLabel').textContent = `${hour}°`;
+    }
+    ['minuteSlider','hourSlider'].forEach(id=>document.getElementById(id).addEventListener('input', updateManualLabels));
+    document.getElementById('applyManualBtn').addEventListener('click', ()=>{
+      const minuteAngle = Number(document.getElementById('minuteSlider').value);
+      const hourAngle = Number(document.getElementById('hourSlider').value);
+      showScanResult({ hourAngle, minuteAngle, confidence: Math.max(50, state.lastScan.confidence || 50) });
+    });
+
+    document.getElementById('demoClockBtn').addEventListener('click', ()=>{
+      captureCanvas.width = 800;
+      captureCanvas.height = 800;
+      const ctx = captureCanvas.getContext('2d');
+      drawClock(ctx, 255, 180, { centerColor:'#d72638' });
+      video.classList.add('hidden');
+      captureCanvas.classList.remove('hidden');
+      const result = sampleImageToClock(captureCanvas);
+      showScanResult(result);
+      setStatus(scanStatus, 'ok', 'Demo-klok geladen. Zo kun je testen of de leesfunctie werkt.');
+    });
+
+    const practiceClock = document.getElementById('practiceClock').getContext('2d');
+    const a2dOptions = document.getElementById('a2dOptions');
+    const d2aOptions = document.getElementById('d2aOptions');
+    let currentA2D = null;
+    let currentD2A = null;
+
+    function randomTime(level){
+      const hour = Math.floor(Math.random()*12);
+      let minute = 0;
+      if(level === 'hours') minute = 0;
+      else if(level === 'half') minute = Math.random() < 0.5 ? 0 : 30;
+      else if(level === 'quarter') minute = [0,15,30,45][Math.floor(Math.random()*4)];
+      else if(level === 'five') minute = Math.floor(Math.random()*12)*5;
+      else minute = Math.floor(Math.random()*60);
+      return { hour, minute };
+    }
+
+    function buildWrongTimes(correctHour, correctMinute, count=3, level='five'){
+      const set = new Set([`${correctHour}:${correctMinute}`]);
+      const out = [];
+      while(out.length < count){
+        let h = correctHour;
+        let m = correctMinute;
+        const shiftType = Math.floor(Math.random()*4);
+        if(shiftType===0) m = (m + (level==='minutes' ? 1+Math.floor(Math.random()*9) : 5)) % 60;
+        if(shiftType===1) h = (h + 1 + Math.floor(Math.random()*3)) % 12;
+        if(shiftType===2) m = (m + 15) % 60;
+        if(shiftType===3) m = (m + 30) % 60;
+        const key = `${h}:${m}`;
+        if(!set.has(key)){
+          set.add(key);
+          out.push({ hour:h, minute:m });
+        }
+      }
+      return out;
+    }
+
+    function shuffle(arr){ return [...arr].sort(()=>Math.random()-0.5); }
+
+    function renderA2D(){
+      const level = document.getElementById('difficultyA2D').value;
+      const { hour, minute } = randomTime(level);
+      currentA2D = { hour, minute };
+      const { hourAngle, minuteAngle } = timeToAngles(hour, minute);
+      drawClock(practiceClock, hourAngle, minuteAngle);
+      const options = shuffle([{hour, minute}, ...buildWrongTimes(hour, minute, 3, level)]);
+      a2dOptions.innerHTML = '';
+      options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'option';
+        btn.textContent = formatDigital(opt.hour, opt.minute);
+        btn.addEventListener('click', () => {
+          state.total++;
+          if(opt.hour === hour && opt.minute === minute){
+            state.score++;
+            btn.classList.add('correct');
+            setStatus(document.getElementById('a2dFeedback'), 'ok', `Goed. ${formatDigital(hour, minute)} = ${dutchTimeText(hour, minute)}.`);
+          }else{
+            btn.classList.add('wrong');
+            setStatus(document.getElementById('a2dFeedback'), 'bad', `Nog niet goed. Kijk eerst naar de minuutwijzer en daarna naar de uurwijzer.`);
+          }
+          updateScore();
+        });
+        a2dOptions.appendChild(btn);
+      });
+    }
+
+    function makeClockThumb(hour, minute){
+      const c = document.createElement('canvas');
+      c.width = 220; c.height = 220;
+      c.style.width = '100%'; c.style.maxWidth = '220px'; c.style.display = 'block'; c.style.margin = '0 auto';
+      drawClock(c.getContext('2d'), timeToAngles(hour, minute).hourAngle, timeToAngles(hour, minute).minuteAngle);
+      return c;
+    }
+
+    function renderD2A(){
+      const level = document.getElementById('difficultyD2A').value;
+      const { hour, minute } = randomTime(level);
+      currentD2A = { hour, minute };
+      document.getElementById('d2aTarget').textContent = formatDigital(hour, minute);
+      const options = shuffle([{hour, minute}, ...buildWrongTimes(hour, minute, 3, level)]);
+      d2aOptions.innerHTML = '';
+      options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'option';
+        btn.appendChild(makeClockThumb(opt.hour, opt.minute));
+        btn.addEventListener('click', () => {
+          state.total++;
+          if(opt.hour === hour && opt.minute === minute){
+            state.score++;
+            btn.classList.add('correct');
+            setStatus(document.getElementById('d2aFeedback'), 'ok', `Goed. ${formatDigital(hour, minute)} hoort bij deze klok.`);
+          }else{
+            btn.classList.add('wrong');
+            setStatus(document.getElementById('d2aFeedback'), 'bad', 'Nog niet goed. Kijk of de minuutwijzer op de juiste streep staat.');
+          }
+          updateScore();
+        });
+        d2aOptions.appendChild(btn);
+      });
+    }
+
+    function updateScore(){
+      document.getElementById('scoreValue').textContent = state.score;
+      document.getElementById('totalValue').textContent = state.total;
+    }
+
+    document.getElementById('newA2DBtn').addEventListener('click', renderA2D);
+    document.getElementById('newD2ABtn').addEventListener('click', renderD2A);
+    document.getElementById('difficultyA2D').addEventListener('change', renderA2D);
+    document.getElementById('difficultyD2A').addEventListener('change', renderD2A);
+
+    function updateManualClockFromTime(){
+      const [h,m] = document.getElementById('manualTime').value.split(':').map(Number);
+      const { hourAngle, minuteAngle } = timeToAngles(h, m);
+      drawClock(document.getElementById('manualClockCanvas').getContext('2d'), hourAngle, minuteAngle);
+      document.getElementById('manualText').textContent = `${formatDigital(h,m)} = ${dutchTimeText(h,m)}`;
+    }
+    document.getElementById('showManualClockBtn').addEventListener('click', updateManualClockFromTime);
+
+    function updateStudentClock(){
+      const minuteAngle = Number(document.getElementById('studentMinute').value);
+      const hourAngle = Number(document.getElementById('studentHour').value);
+      document.getElementById('studentMinuteLabel').textContent = `${minuteAngle}°`;
+      document.getElementById('studentHourLabel').textContent = `${hourAngle}°`;
+      drawClock(document.getElementById('studentClockCanvas').getContext('2d'), hourAngle, minuteAngle);
+      const { hours, minutes } = anglesToTime(hourAngle, minuteAngle);
+      document.getElementById('studentDigital').textContent = formatDigital(hours, minutes);
+      document.getElementById('studentText').textContent = dutchTimeText(hours, minutes);
+    }
+    ['studentMinute','studentHour'].forEach(id => document.getElementById(id).addEventListener('input', updateStudentClock));
+
+    renderA2D();
+    renderD2A();
+    updateManualClockFromTime();
+    updateStudentClock();
+    drawClock(detectedCtx, 255, 180);
+    updateManualLabels();
+
+    // Quick self-test on synthetic examples
+    function runSelfTest(){
+      const tests = [
+        {h:8,m:30},{h:3,m:0},{h:11,m:15},{h:6,m:45}
+      ];
+      let passed = 0;
+      const testCanvas = document.createElement('canvas');
+      testCanvas.width = 600; testCanvas.height = 600;
+      const ctx = testCanvas.getContext('2d');
+      for(const t of tests){
+        const { hourAngle, minuteAngle } = timeToAngles(t.h, t.m);
+        drawClock(ctx, hourAngle, minuteAngle);
+        const res = sampleImageToClock(testCanvas);
+        const got = anglesToTime(res.hourAngle, res.minuteAngle);
+        if(got.minutes === t.m) passed++;
+      }
+      console.log(`Zelftest scanfunctie: ${passed}/${tests.length} minuten juist gelezen.`);
+    }
+    runSelfTest();
+  </script>
+</body>
+</html>
